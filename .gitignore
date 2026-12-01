@@ -1,0 +1,16 @@
+target/
+*.class
+
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# dữ liệu và log sinh ra khi chạy
+data/*.tsv
+*.log
+
+.DS_Store
+Thumbs.db
