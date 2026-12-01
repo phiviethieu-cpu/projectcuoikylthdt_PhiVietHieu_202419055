@@ -3,9 +3,19 @@ package vn.edu.hust.timemanager.model;
 import java.time.LocalDateTime;
 
 public enum RecurrenceRule {
-    DAILY,
-    WEEKLY,
-    MONTHLY;
+    DAILY("hằng ngày"),
+    WEEKLY("hằng tuần"),
+    MONTHLY("hằng tháng");
+
+    private final String label;
+
+    RecurrenceRule(String label) {
+        this.label = label;
+    }
+
+    public String getLabel() {
+        return label;
+    }
 
     public LocalDateTime next(LocalDateTime from) {
         return switch (this) {
