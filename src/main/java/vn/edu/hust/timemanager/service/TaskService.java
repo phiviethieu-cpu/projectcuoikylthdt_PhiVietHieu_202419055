@@ -10,6 +10,7 @@ import java.util.Optional;
 import vn.edu.hust.timemanager.exception.ValidationException;
 import vn.edu.hust.timemanager.factory.TaskFactory;
 import vn.edu.hust.timemanager.model.Priority;
+import vn.edu.hust.timemanager.model.ProjectBoard;
 import vn.edu.hust.timemanager.model.RecurrenceRule;
 import vn.edu.hust.timemanager.model.TaskItem;
 import vn.edu.hust.timemanager.model.TaskStatus;
@@ -25,14 +26,17 @@ import vn.edu.hust.timemanager.strategy.PriorityStrategy;
 public class TaskService {
 
     private final Repository<TaskItem> taskRepo;
+    // cần để kiểm tra giới hạn việc đang làm của các bảng chứa task (R4)
+    private final Repository<ProjectBoard> boardRepo;
     private final TaskFactory factory;
     private final Clock clock;
     private PriorityStrategy strategy;
 
     // nhận Clock từ ngoài để test cố định được giờ
-    public TaskService(Repository<TaskItem> taskRepo, TaskFactory factory,
-                       PriorityStrategy strategy, Clock clock) {
+    public TaskService(Repository<TaskItem> taskRepo, Repository<ProjectBoard> boardRepo,
+                       TaskFactory factory, PriorityStrategy strategy, Clock clock) {
         this.taskRepo = taskRepo;
+        this.boardRepo = boardRepo;
         this.factory = factory;
         this.strategy = strategy;
         this.clock = clock;
@@ -60,6 +64,10 @@ public class TaskService {
             return complete(id);
         }
         TaskItem task = findById(id);
+        if (next == TaskStatus.IN_PROGRESS) {
+            // kiểm tra ở đây để mọi đường bắt đầu việc (menu, Pomodoro) đều qua R4
+            boardsOf(task).forEach(b -> b.ensureCanStart(task));
+        }
         task.changeStatus(next, now());
         taskRepo.save(task);
         return Optional.empty();
@@ -96,10 +104,14 @@ public class TaskService {
         taskRepo.save(task);
     }
 
+    // xóa việc thì gỡ khỏi các bảng luôn, để bảng không giữ việc không còn tồn tại
     public void delete(String id) {
-        if (!taskRepo.deleteById(id)) {
-            throw new ValidationException("Không tìm thấy công việc có id " + id);
+        TaskItem task = findById(id);
+        for (ProjectBoard b : boardsOf(task)) {
+            b.removeTask(task);
+            boardRepo.save(b);
         }
+        taskRepo.deleteById(id);
     }
 
     public void setStrategy(PriorityStrategy strategy) {
@@ -131,6 +143,12 @@ public class TaskService {
         return taskRepo.findAll().stream()
                 .mapToInt(TaskItem::getCompletedPomodoros)
                 .sum();
+    }
+
+    private List<ProjectBoard> boardsOf(TaskItem task) {
+        return boardRepo.findAll().stream()
+                .filter(b -> b.contains(task))
+                .toList();
     }
 
     private LocalDateTime now() {

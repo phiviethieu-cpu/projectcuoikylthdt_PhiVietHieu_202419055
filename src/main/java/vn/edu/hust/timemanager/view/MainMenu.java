@@ -19,6 +19,7 @@ public class MainMenu {
             5. Xóa công việc
             6. Chọn cách sắp xếp
             7. Thống kê
+            8. Bảng dự án
             0. Thoát""";
 
     private final ConsoleIO io;
@@ -33,7 +34,7 @@ public class MainMenu {
         try {
             while (true) {
                 io.println(MENU);
-                int choice = io.readInt("Chọn: ", 0, 7);
+                int choice = io.readInt("Chọn: ", 0, 8);
                 if (choice == 0) {
                     break;
                 }
@@ -53,7 +54,8 @@ public class MainMenu {
             case 4 -> taskController.editTask();
             case 5 -> taskController.deleteTask();
             case 6 -> taskController.chooseStrategy();
-            default -> taskController.showStats();
+            case 7 -> taskController.showStats();
+            default -> taskController.boardMenu();
         }
     }
 }

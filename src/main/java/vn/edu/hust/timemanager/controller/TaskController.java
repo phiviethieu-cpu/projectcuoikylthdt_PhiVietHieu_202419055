@@ -12,30 +12,46 @@ import java.util.stream.Collectors;
 
 import vn.edu.hust.timemanager.exception.AppException;
 import vn.edu.hust.timemanager.model.Priority;
+import vn.edu.hust.timemanager.model.ProjectBoard;
 import vn.edu.hust.timemanager.model.RecurrenceRule;
 import vn.edu.hust.timemanager.model.TaskItem;
 import vn.edu.hust.timemanager.model.TaskStatus;
 import vn.edu.hust.timemanager.model.TaskType;
+import vn.edu.hust.timemanager.service.BoardService;
 import vn.edu.hust.timemanager.service.TaskService;
 import vn.edu.hust.timemanager.strategy.PriorityStrategy;
 import vn.edu.hust.timemanager.view.ConsoleIO;
 
 /**
- * Nhận lệnh về công việc từ menu, hỏi dữ liệu qua ConsoleIO, gọi TaskService rồi in kết quả.
+ * Nhận lệnh về công việc, bảng dự án và thống kê từ menu, hỏi dữ liệu qua ConsoleIO,
+ * gọi service rồi in kết quả.
  * Lỗi nghiệp vụ được bắt ở đây để báo cho người dùng và quay lại menu.
  */
 public class TaskController {
 
     private static final List<String> TYPE_LABELS = List.of("Việc thường", "Việc có hạn chót", "Việc định kỳ");
     private static final List<String> EDIT_LABELS = List.of("Đổi tên", "Đổi mức ưu tiên", "Gắn tag");
+    private static final String BOARD_MENU = """
+
+            --- Bảng dự án ---
+            1. Tạo bảng
+            2. Danh sách bảng
+            3. Xem việc trong bảng
+            4. Đưa việc vào bảng
+            5. Bỏ việc khỏi bảng
+            6. Xóa bảng
+            0. Quay lại""";
 
     private final TaskService service;
+    private final BoardService boardService;
     private final ConsoleIO io;
     // các cách sắp xếp người dùng được chọn, Main đưa vào
     private final List<PriorityStrategy> strategies;
 
-    public TaskController(TaskService service, ConsoleIO io, List<PriorityStrategy> strategies) {
+    public TaskController(TaskService service, BoardService boardService, ConsoleIO io,
+                          List<PriorityStrategy> strategies) {
         this.service = service;
+        this.boardService = boardService;
         this.io = io;
         this.strategies = strategies;
     }
@@ -124,6 +140,68 @@ public class TaskController {
         if (!overdue.isEmpty()) {
             io.println("Quá hạn: " + overdue.stream().map(TaskItem::getTitle).collect(Collectors.joining(", ")));
         }
+        boardService.listBoards().forEach(b -> io.println("Bảng " + b.getName() + ": xong "
+                + b.progressPercent() + "%"));
+    }
+
+    public void boardMenu() {
+        while (true) {
+            io.println(BOARD_MENU);
+            int choice = io.readInt("Chọn: ", 0, 6);
+            if (choice == 0) {
+                return;
+            }
+            guard(() -> {
+                switch (choice) {
+                    case 1 -> createBoard();
+                    case 2 -> listBoards();
+                    case 3 -> showBoard();
+                    case 4 -> {
+                        boardService.addTask(io.readLine("Id bảng: "), io.readLine("Id công việc: "));
+                        io.println("Đã đưa việc vào bảng");
+                    }
+                    case 5 -> {
+                        boardService.removeTask(io.readLine("Id bảng: "), io.readLine("Id công việc: "));
+                        io.println("Đã bỏ việc khỏi bảng");
+                    }
+                    default -> {
+                        boardService.deleteBoard(io.readLine("Id bảng: "));
+                        io.println("Đã xóa bảng, các việc trong bảng vẫn giữ nguyên");
+                    }
+                }
+            });
+        }
+    }
+
+    private void createBoard() {
+        String name = io.readLine("Tên bảng: ");
+        int max = io.readInt("Số việc tối đa (1-100): ", 1, 100);
+        int wip = io.readInt("Số việc được làm cùng lúc (1-" + max + "): ", 1, max);
+        ProjectBoard b = boardService.createBoard(name, max, wip);
+        io.println("Đã tạo bảng \"" + b.getName() + "\" (id " + b.getId() + ")");
+    }
+
+    private void listBoards() {
+        List<ProjectBoard> boards = boardService.listBoards();
+        if (boards.isEmpty()) {
+            io.println("Chưa có bảng nào");
+            return;
+        }
+        boards.forEach(b -> io.println(describe(b)));
+    }
+
+    private void showBoard() {
+        ProjectBoard b = boardService.findById(io.readLine("Id bảng: "));
+        io.println(describe(b));
+        Set<TaskItem> overdue = new HashSet<>(service.overdueTasks());
+        b.getTasks().forEach(t -> io.println("  " + format(t, overdue.contains(t))));
+    }
+
+    private String describe(ProjectBoard b) {
+        return "[" + b.getId() + "] " + b.getName()
+                + " | " + b.getTasks().size() + "/" + b.getMaxTasks() + " việc"
+                + " | đang làm " + b.countByStatus(TaskStatus.IN_PROGRESS) + "/" + b.getWipLimit()
+                + " | xong " + b.progressPercent() + "%";
     }
 
     // mọi lệnh đi qua đây để lỗi chỉ cần bắt một chỗ
