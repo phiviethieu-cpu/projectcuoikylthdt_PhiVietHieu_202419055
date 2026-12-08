@@ -2,6 +2,7 @@ package vn.edu.hust.timemanager.view;
 
 import java.util.NoSuchElementException;
 
+import vn.edu.hust.timemanager.controller.FocusController;
 import vn.edu.hust.timemanager.controller.TaskController;
 
 /**
@@ -20,21 +21,24 @@ public class MainMenu {
             6. Chọn cách sắp xếp
             7. Thống kê
             8. Bảng dự án
+            9. Pomodoro
             0. Thoát""";
 
     private final ConsoleIO io;
     private final TaskController taskController;
+    private final FocusController focusController;
 
-    public MainMenu(ConsoleIO io, TaskController taskController) {
+    public MainMenu(ConsoleIO io, TaskController taskController, FocusController focusController) {
         this.io = io;
         this.taskController = taskController;
+        this.focusController = focusController;
     }
 
     public void run() {
         try {
             while (true) {
                 io.println(MENU);
-                int choice = io.readInt("Chọn: ", 0, 8);
+                int choice = io.readInt("Chọn: ", 0, 9);
                 if (choice == 0) {
                     break;
                 }
@@ -55,7 +59,8 @@ public class MainMenu {
             case 5 -> taskController.deleteTask();
             case 6 -> taskController.chooseStrategy();
             case 7 -> taskController.showStats();
-            default -> taskController.boardMenu();
+            case 8 -> taskController.boardMenu();
+            default -> focusController.focusMenu();
         }
     }
 }

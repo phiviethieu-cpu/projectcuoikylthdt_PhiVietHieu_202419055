@@ -30,7 +30,8 @@ import vn.edu.hust.timemanager.view.ConsoleIO;
 public class TaskController {
 
     private static final List<String> TYPE_LABELS = List.of("Việc thường", "Việc có hạn chót", "Việc định kỳ");
-    private static final List<String> EDIT_LABELS = List.of("Đổi tên", "Đổi mức ưu tiên", "Gắn tag");
+    private static final List<String> EDIT_LABELS = List.of("Đổi tên", "Đổi mức ưu tiên", "Gắn tag",
+            "Đặt số pomodoro dự kiến");
     private static final String BOARD_MENU = """
 
             --- Bảng dự án ---
@@ -106,7 +107,9 @@ public class TaskController {
             switch (io.readChoice("Sửa gì:", EDIT_LABELS)) {
                 case 0 -> service.rename(id, io.readLine("Tên mới: "));
                 case 1 -> service.changePriority(id, choosePriority());
-                default -> service.addTag(id, io.readLine("Tag (vd #hoc): "));
+                case 2 -> service.addTag(id, io.readLine("Tag (vd #hoc): "));
+                default -> service.setEstimatedPomodoros(id,
+                        io.readInt("Số pomodoro dự kiến (0-" + TaskItem.MAX_POMODOROS + "): ", 0, TaskItem.MAX_POMODOROS));
             }
             io.println("Đã cập nhật");
         });

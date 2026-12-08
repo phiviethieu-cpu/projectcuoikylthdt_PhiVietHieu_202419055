@@ -99,6 +99,12 @@ public class TaskService {
         taskRepo.save(task);
     }
 
+    public void setEstimatedPomodoros(String id, int n) {
+        TaskItem task = findById(id);
+        task.setEstimatedPomodoros(n);
+        taskRepo.save(task);
+    }
+
     // các service khác sửa task (vd cộng pomodoro) thì gọi hàm này để lưu lại
     public void update(TaskItem task) {
         taskRepo.save(task);
