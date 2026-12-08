@@ -53,6 +53,10 @@ public class TaskService {
                 .orElseThrow(() -> new ValidationException("Không tìm thấy công việc có id " + id));
     }
 
+    public boolean exists(String id) {
+        return taskRepo.findById(id).isPresent();
+    }
+
     public List<TaskItem> listSorted() {
         return strategy.sort(taskRepo.findAll(), now());
     }

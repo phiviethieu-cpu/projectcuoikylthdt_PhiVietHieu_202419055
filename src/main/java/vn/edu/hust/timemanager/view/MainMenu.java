@@ -22,6 +22,7 @@ public class MainMenu {
             7. Thống kê
             8. Bảng dự án
             9. Pomodoro
+            10. Nhắc việc
             0. Thoát""";
 
     private final ConsoleIO io;
@@ -37,8 +38,10 @@ public class MainMenu {
     public void run() {
         try {
             while (true) {
+                // lời nhắc đến giờ được gửi mỗi lần quay về menu chính
+                focusController.checkReminders();
                 io.println(MENU);
-                int choice = io.readInt("Chọn: ", 0, 9);
+                int choice = io.readInt("Chọn: ", 0, 10);
                 if (choice == 0) {
                     break;
                 }
@@ -60,7 +63,8 @@ public class MainMenu {
             case 6 -> taskController.chooseStrategy();
             case 7 -> taskController.showStats();
             case 8 -> taskController.boardMenu();
-            default -> focusController.focusMenu();
+            case 9 -> focusController.focusMenu();
+            default -> focusController.reminderMenu();
         }
     }
 }
