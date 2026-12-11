@@ -6,14 +6,18 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
 
+import vn.edu.hust.timemanager.config.AppConfig;
 import vn.edu.hust.timemanager.controller.FocusController;
 import vn.edu.hust.timemanager.controller.TaskController;
+import vn.edu.hust.timemanager.exception.AppException;
 import vn.edu.hust.timemanager.factory.TaskFactory;
 import vn.edu.hust.timemanager.model.PomodoroSession;
 import vn.edu.hust.timemanager.model.ProjectBoard;
 import vn.edu.hust.timemanager.model.ReminderNotification;
 import vn.edu.hust.timemanager.model.TaskItem;
 import vn.edu.hust.timemanager.notification.FileLogNotifier;
+import vn.edu.hust.timemanager.repository.FileBoardRepository;
+import vn.edu.hust.timemanager.repository.FileTaskRepository;
 import vn.edu.hust.timemanager.repository.InMemoryRepository;
 import vn.edu.hust.timemanager.repository.Repository;
 import vn.edu.hust.timemanager.service.BoardService;
@@ -37,9 +41,20 @@ public final class Main {
     }
 
     public static void main(String[] args) {
-        // TODO: chọn lưu file hay lưu bộ nhớ theo config.properties khi có FileTaskRepository
-        Repository<TaskItem> taskRepo = new InMemoryRepository<>(TaskItem::getId);
-        Repository<ProjectBoard> boardRepo = new InMemoryRepository<>(ProjectBoard::getId);
+        // in bằng UTF-8 để không vỡ chữ tiếng Việt trên console Windows
+        PrintStream out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
+        try {
+            run(AppConfig.load(Path.of("config.properties")), out);
+        } catch (AppException e) {
+            // lỗi lúc khởi động (file cấu hình, file dữ liệu hỏng) thì báo rõ rồi dừng
+            out.println("Không khởi động được: " + e.getMessage());
+        }
+    }
+
+    private static void run(AppConfig cfg, PrintStream out) {
+        Repository<TaskItem> taskRepo = createTaskRepo(cfg);
+        Repository<ProjectBoard> boardRepo = createBoardRepo(cfg, taskRepo);
+        // phiên pomodoro và lời nhắc chỉ cần trong lúc chạy nên để trong bộ nhớ
         Repository<PomodoroSession> sessionRepo = new InMemoryRepository<>(PomodoroSession::getId);
         Repository<ReminderNotification> reminderRepo = new InMemoryRepository<>(ReminderNotification::getId);
         // cách đầu tiên trong danh sách là cách mặc định
@@ -50,17 +65,29 @@ public final class Main {
         PomodoroService pomodoroService = new PomodoroService(sessionRepo, taskService, TaskItem::generateId, clock);
         ReminderService reminderService = new ReminderService(reminderRepo, taskService, TaskItem::generateId, clock);
 
-        // in bằng UTF-8 để không vỡ chữ tiếng Việt trên console Windows
-        PrintStream out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
         ConsoleIO io = new ConsoleIO(System.in, out);
         // đăng ký các kênh nhận nhắc việc, service không biết có những kênh nào
         reminderService.addListener(new ConsoleNotifier(out));
-        // TODO: lấy đường dẫn log từ config.properties
-        reminderService.addListener(new FileLogNotifier(Path.of("data", "reminders.log")));
+        reminderService.addListener(new FileLogNotifier(cfg.dataDir().resolve("reminders.log")));
         TaskController taskController = new TaskController(taskService, boardService, io, strategies);
         FocusController focusController = new FocusController(pomodoroService, reminderService, io);
 
         io.println("Personal Time Manager");
         new MainMenu(io, taskController, focusController).run();
+    }
+
+    // đổi nơi lưu chỉ cần sửa config, service không biết gì về việc này
+    private static Repository<TaskItem> createTaskRepo(AppConfig cfg) {
+        if (cfg.storageType().equals(AppConfig.STORAGE_FILE)) {
+            return new FileTaskRepository(cfg.dataDir().resolve("tasks.tsv"));
+        }
+        return new InMemoryRepository<>(TaskItem::getId);
+    }
+
+    private static Repository<ProjectBoard> createBoardRepo(AppConfig cfg, Repository<TaskItem> taskRepo) {
+        if (cfg.storageType().equals(AppConfig.STORAGE_FILE)) {
+            return new FileBoardRepository(cfg.dataDir().resolve("boards.tsv"), taskRepo);
+        }
+        return new InMemoryRepository<>(ProjectBoard::getId);
     }
 }
