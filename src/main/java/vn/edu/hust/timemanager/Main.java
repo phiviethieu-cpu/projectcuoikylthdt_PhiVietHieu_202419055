@@ -25,6 +25,7 @@ import vn.edu.hust.timemanager.service.PomodoroService;
 import vn.edu.hust.timemanager.service.ReminderService;
 import vn.edu.hust.timemanager.service.TaskService;
 import vn.edu.hust.timemanager.strategy.DeadlineFirstStrategy;
+import vn.edu.hust.timemanager.strategy.EisenhowerStrategy;
 import vn.edu.hust.timemanager.strategy.PriorityLevelStrategy;
 import vn.edu.hust.timemanager.strategy.PriorityStrategy;
 import vn.edu.hust.timemanager.view.ConsoleIO;
@@ -58,7 +59,8 @@ public final class Main {
         Repository<PomodoroSession> sessionRepo = new InMemoryRepository<>(PomodoroSession::getId);
         Repository<ReminderNotification> reminderRepo = new InMemoryRepository<>(ReminderNotification::getId);
         // cách đầu tiên trong danh sách là cách mặc định
-        List<PriorityStrategy> strategies = List.of(new PriorityLevelStrategy(), new DeadlineFirstStrategy());
+        List<PriorityStrategy> strategies = List.of(new PriorityLevelStrategy(), new DeadlineFirstStrategy(),
+                new EisenhowerStrategy());
         Clock clock = Clock.systemDefaultZone();
         TaskService taskService = new TaskService(taskRepo, boardRepo, new TaskFactory(), strategies.get(0), clock);
         BoardService boardService = new BoardService(boardRepo, taskService, TaskItem::generateId);
