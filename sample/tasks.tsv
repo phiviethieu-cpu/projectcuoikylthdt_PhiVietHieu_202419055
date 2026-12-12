@@ -1,0 +1,9 @@
+id	type	title	description	priority	status	createdAt	completedAt	dueDate	rule	estimated	pomodoros	tags
+3f9a1c02	DEADLINE	Nộp báo cáo bài tập lớn OOP	Gửi file PDF và link GitHub qua Teams	HIGH	IN_PROGRESS	2026-12-08T09:00		2026-12-20T23:59		6	3	hoc-tap,oop
+7b24e810	DEADLINE	Làm slide thuyết trình		URGENT	IN_PROGRESS	2026-12-08T09:30		2026-12-15T08:00		4	2	oop
+c51d6e3a	SIMPLE	Đọc lại chương 5 giáo trình OOP		MEDIUM	TODO	2026-12-08T10:00				2	0	hoc-tap,oop
+e8072b9d	DEADLINE	Đóng học phí kỳ 2		HIGH	TODO	2026-12-05T08:00		2026-12-11T17:00		0	0	
+19ac4f57	DEADLINE	Ôn thi Giải tích	Làm hết đề các năm trước	HIGH	TODO	2026-12-09T20:00		2026-12-28T07:00		8	0	hoc-tap
+5d3e9b61	RECURRING	Chạy bộ buổi sáng		LOW	TODO	2026-12-01T06:00		2026-12-13T06:30	DAILY	0	0	suc-khoe
+a2f06c84	RECURRING	Họp câu lạc bộ	Phòng 302 D9	MEDIUM	TODO	2026-12-01T12:00		2026-12-14T19:00	WEEKLY	0	0	
+0e7d5a1f	SIMPLE	Dọn lại thư mục tài liệu		LOW	DONE	2026-12-07T21:00	2026-12-10T22:15			1	1	
