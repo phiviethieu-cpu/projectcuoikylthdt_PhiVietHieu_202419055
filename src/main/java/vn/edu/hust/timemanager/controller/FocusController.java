@@ -130,8 +130,10 @@ public class FocusController {
         if (s.getState() == SessionState.COMPLETED) {
             io.println("Xong 1 pomodoro cho \"" + task.getTitle() + "\" (" + task.getCompletedPomodoros()
                     + "/" + task.getEstimatedPomodoros() + ")");
-        } else if (task.isFinished()) {
-            io.println("\"" + task.getTitle() + "\" đã kết thúc trong lúc chạy nên phiên không được tính");
+        } else if (task.isFinished() || s.actualMinutes() >= s.getFocusMinutes()) {
+            // đủ giờ mà vẫn bị ngắt thì chỉ có thể là việc đã xong hoặc bị xóa giữa chừng
+            io.println("\"" + task.getTitle()
+                    + "\" đã kết thúc hoặc bị xóa trong lúc chạy nên phiên không được tính");
         } else {
             io.println("Phiên bị ngắt sau " + s.actualMinutes() + "/" + s.getFocusMinutes()
                     + " phút, chưa đủ nên không tính");

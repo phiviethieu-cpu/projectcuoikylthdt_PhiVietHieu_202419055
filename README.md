@@ -38,7 +38,7 @@ Chạy riêng test:
 mvn test
 ```
 
-Hiện có 63 ca test JUnit 5, gồm cả 12 testcase T1 đến T12 trong slide (tên hiển thị của mỗi ca ghi mã T tương ứng).
+Hiện có 64 ca test JUnit 5, gồm cả 12 testcase T1 đến T12 trong slide (tên hiển thị của mỗi ca ghi mã T tương ứng).
 
 ## Cấu hình
 

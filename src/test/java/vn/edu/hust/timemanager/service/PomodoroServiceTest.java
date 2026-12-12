@@ -1,6 +1,7 @@
 package vn.edu.hust.timemanager.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -84,6 +85,18 @@ class PomodoroServiceTest {
         f.tasks.complete(a.getId());
         f.clock.advance(Duration.ofMinutes(30));
         assertEquals(SessionState.INTERRUPTED, f.pomodoros.finishCurrent().getState());
+        assertEquals(0, a.getCompletedPomodoros());
+    }
+
+    @Test
+    @DisplayName("Việc bị xóa trong lúc chạy thì phiên bị ngắt và việc không quay lại danh sách")
+    void taskDeletedDuringSession() {
+        TaskItem a = task("A");
+        f.pomodoros.start(a.getId(), 25);
+        f.tasks.delete(a.getId());
+        f.clock.advance(Duration.ofMinutes(25));
+        assertEquals(SessionState.INTERRUPTED, f.pomodoros.finishCurrent().getState());
+        assertFalse(f.tasks.exists(a.getId()));
         assertEquals(0, a.getCompletedPomodoros());
     }
 }

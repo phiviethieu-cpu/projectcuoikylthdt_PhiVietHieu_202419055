@@ -57,12 +57,14 @@ public class PomodoroService {
 
     public PomodoroSession finishCurrent() {
         PomodoroSession session = requireCurrent();
-        // việc đã xong hoặc hủy trong lúc chạy thì không cộng được nữa, coi như ngắt
-        if (session.getTask().isFinished()) {
+        TaskItem task = session.getTask();
+        // việc đã xong, hủy hoặc bị xóa trong lúc chạy thì không cộng được nữa, coi như ngắt
+        // (không lưu việc đã xóa, kẻo nó quay lại danh sách)
+        if (task.isFinished() || !taskService.exists(task.getId())) {
             session.abort(now());
         } else {
             session.finish(now());
-            taskService.update(session.getTask());
+            taskService.update(task);
         }
         return sessionRepo.save(session);
     }
