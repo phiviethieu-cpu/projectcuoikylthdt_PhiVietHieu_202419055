@@ -74,6 +74,8 @@ public class TaskForm extends JDialog {
         // mặc định hạn chót là 17h ngày mai cho đỡ phải gõ
         LocalDateTime suggested = controller.now().toLocalDate().plusDays(1).atTime(17, 0);
         due.setText(suggested.format(ConsoleIO.DATE_TIME));
+        due.setToolTipText("Gõ theo dạng dd/MM/yyyy HH:mm");
+        tags.setToolTipText("Nhiều tag thì cách nhau bởi dấu cách, vd #hoc #oop");
         priority.setSelectedIndex(Priority.MEDIUM.ordinal());
         type.addActionListener(e -> syncEnabled());
         editing.ifPresent(this::fillFrom);
@@ -108,17 +110,17 @@ public class TaskForm extends JDialog {
         addRow(p, 0, "Loại việc", type);
         addRow(p, 1, "Tiêu đề", title);
         addRow(p, 2, "Mức ưu tiên", priority);
-        addRow(p, 3, "Hạn chót (dd/MM/yyyy HH:mm)", due);
+        addRow(p, 3, "Hạn chót", due);
         addRow(p, 4, "Lặp lại", rule);
-        addRow(p, 5, "Số pomodoro dự kiến", estimate);
-        addRow(p, 6, editing.isPresent() ? "Thêm tag (cách nhau bởi dấu cách)" : "Tag (vd: #hoc #oop)", tags);
+        addRow(p, 5, "Pomodoro dự kiến", estimate);
+        addRow(p, 6, editing.isPresent() ? "Thêm tag" : "Tag", tags);
         return p;
     }
 
     private static void addRow(JPanel p, int row, String label, JComponent field) {
         GridBagConstraints c = new GridBagConstraints();
         c.gridy = row;
-        c.insets = new Insets(4, 4, 4, 8);
+        c.insets = new Insets(4, 4, 4, 16);
         c.anchor = GridBagConstraints.WEST;
         p.add(new JLabel(label), c);
         c.gridx = 1;

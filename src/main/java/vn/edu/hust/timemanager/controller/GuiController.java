@@ -3,23 +3,30 @@ package vn.edu.hust.timemanager.controller;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import vn.edu.hust.timemanager.exception.AppException;
+import vn.edu.hust.timemanager.model.PomodoroSession;
 import vn.edu.hust.timemanager.model.Priority;
+import vn.edu.hust.timemanager.model.ProjectBoard;
 import vn.edu.hust.timemanager.model.RecurrenceRule;
+import vn.edu.hust.timemanager.model.ReminderNotification;
+import vn.edu.hust.timemanager.model.SessionState;
 import vn.edu.hust.timemanager.model.Tag;
 import vn.edu.hust.timemanager.model.TaskItem;
 import vn.edu.hust.timemanager.model.TaskStatus;
 import vn.edu.hust.timemanager.model.TaskType;
+import vn.edu.hust.timemanager.notification.NotificationListener;
 import vn.edu.hust.timemanager.service.BoardService;
 import vn.edu.hust.timemanager.service.PomodoroService;
 import vn.edu.hust.timemanager.service.ReminderService;
 import vn.edu.hust.timemanager.service.TaskService;
 import vn.edu.hust.timemanager.strategy.PriorityStrategy;
+import vn.edu.hust.timemanager.view.ConsoleIO;
 
 /**
  * Nhận thao tác từ cửa sổ Swing rồi gọi service, cùng vai trò với TaskController và FocusController
@@ -109,6 +116,102 @@ public class GuiController {
             taskService.delete(task.getId());
             return "Đã xóa \"" + task.getTitle() + "\"";
         });
+    }
+
+    public List<ProjectBoard> boards() {
+        return boardService.listBoards();
+    }
+
+    public Optional<String> createBoard(String name, int maxTasks, int wipLimit) {
+        return guard(() -> "Đã tạo bảng \"" + boardService.createBoard(name, maxTasks, wipLimit).getName() + "\"");
+    }
+
+    public Optional<String> addToBoard(ProjectBoard board, TaskItem task) {
+        return guard(() -> {
+            boardService.addTask(board.getId(), task.getId());
+            return "Đã đưa \"" + task.getTitle() + "\" vào bảng " + board.getName();
+        });
+    }
+
+    public Optional<String> removeFromBoard(ProjectBoard board, TaskItem task) {
+        return guard(() -> {
+            boardService.removeTask(board.getId(), task.getId());
+            return "Đã bỏ \"" + task.getTitle() + "\" khỏi bảng " + board.getName();
+        });
+    }
+
+    public Optional<String> deleteBoard(ProjectBoard board) {
+        return guard(() -> {
+            boardService.deleteBoard(board.getId());
+            return "Đã xóa bảng " + board.getName() + ", các việc trong bảng vẫn giữ nguyên";
+        });
+    }
+
+    public Optional<PomodoroSession> currentSession() {
+        return pomodoroService.current();
+    }
+
+    public List<PomodoroSession> sessions() {
+        return pomodoroService.history();
+    }
+
+    public Optional<String> startFocus(TaskItem task, int minutes) {
+        return guard(() -> {
+            pomodoroService.start(task.getId(), minutes);
+            return "Bắt đầu " + minutes + " phút cho \"" + task.getTitle() + "\"";
+        });
+    }
+
+    public Optional<String> finishFocus() {
+        return guard(() -> {
+            PomodoroSession s = pomodoroService.finishCurrent();
+            TaskItem task = s.getTask();
+            if (s.getState() == SessionState.COMPLETED) {
+                return "Xong 1 pomodoro cho \"" + task.getTitle() + "\" (" + task.getCompletedPomodoros()
+                        + "/" + task.getEstimatedPomodoros() + ")";
+            }
+            if (task.isFinished() || s.actualMinutes() >= s.getFocusMinutes()) {
+                // đủ giờ mà vẫn bị ngắt thì chỉ có thể là việc đã xong hoặc bị xóa giữa chừng
+                return "\"" + task.getTitle() + "\" đã kết thúc hoặc bị xóa trong lúc chạy nên phiên không được tính";
+            }
+            return "Phiên bị ngắt sau " + s.actualMinutes() + "/" + s.getFocusMinutes()
+                    + " phút, chưa đủ nên không tính";
+        });
+    }
+
+    public Optional<String> abortFocus() {
+        return guard(() -> {
+            pomodoroService.abortCurrent();
+            return "Đã hủy phiên, không tính pomodoro";
+        });
+    }
+
+    public List<ReminderNotification> pendingReminders() {
+        return reminderService.listPending();
+    }
+
+    public Optional<String> scheduleReminder(TaskItem task, LocalDateTime at, String message) {
+        return guard(() -> {
+            ReminderNotification r = reminderService.schedule(task.getId(), at, message);
+            return "Sẽ nhắc \"" + r.getMessage() + "\" lúc " + r.getRemindAt().format(ConsoleIO.DATE_TIME);
+        });
+    }
+
+    // cửa sổ đăng ký kênh hiện lời nhắc của nó, giống ConsoleNotifier bên console
+    public void addReminderListener(NotificationListener listener) {
+        reminderService.addListener(listener);
+    }
+
+    public void checkReminders() {
+        guard(() -> "Đã gửi " + reminderService.checkDue() + " lời nhắc");
+    }
+
+    public Map<TaskStatus, Long> countByStatus() {
+        return taskService.countByStatus();
+    }
+
+    public int totalPomodoros() {
+        return taskService.totalPomodoros();
     }
 
     // mọi thao tác đi qua đây để lỗi nghiệp vụ chỉ cần bắt một chỗ
