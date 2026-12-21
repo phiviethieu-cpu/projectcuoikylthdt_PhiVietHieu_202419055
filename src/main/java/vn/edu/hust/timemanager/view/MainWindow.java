@@ -54,8 +54,6 @@ import vn.edu.hust.timemanager.model.ReminderNotification;
 import vn.edu.hust.timemanager.model.SessionState;
 import vn.edu.hust.timemanager.model.TaskItem;
 import vn.edu.hust.timemanager.model.TaskStatus;
-import vn.edu.hust.timemanager.service.PomodoroService;
-import vn.edu.hust.timemanager.strategy.PriorityStrategy;
 
 /**
  * Cửa sổ chính của giao diện form. Mỗi tab ứng với một nhóm chức năng của menu console,
@@ -85,8 +83,7 @@ public class MainWindow extends JFrame {
     private List<ProjectBoard> boards = List.of();
 
     private final JComboBox<String> focusTask = new JComboBox<>();
-    private final JSpinner focusMinutes = new JSpinner(new SpinnerNumberModel(PomodoroService.DEFAULT_FOCUS_MINUTES,
-            1, PomodoroSession.MAX_FOCUS_MINUTES, 5));
+    private final JSpinner focusMinutes;
     private final JLabel clockLabel = new JLabel("--:--", SwingConstants.CENTER);
     private final JLabel focusInfo = new JLabel("Chưa có phiên nào đang chạy", SwingConstants.CENTER);
     private final DefaultTableModel sessionModel = readOnlyModel("Bắt đầu", "Công việc", "Số phút", "Kết quả");
@@ -102,6 +99,8 @@ public class MainWindow extends JFrame {
     public MainWindow(GuiController controller) {
         super("Personal Time Manager");
         this.controller = controller;
+        focusMinutes = new JSpinner(new SpinnerNumberModel(controller.defaultFocusMinutes(), 1,
+                PomodoroSession.MAX_FOCUS_MINUTES, 5));
         controller.onError(this::showError);
         // lời nhắc đến giờ thì hiện hộp thoại, đợi sự kiện hiện tại xong rồi mới mở cho khỏi chặn timer
         controller.addReminderListener(r -> SwingUtilities.invokeLater(() -> showReminder(r)));
@@ -160,14 +159,9 @@ public class MainWindow extends JFrame {
     }
 
     private JComboBox<String> strategyBox() {
-        List<PriorityStrategy> all = controller.strategies();
-        JComboBox<String> box = new JComboBox<>(all.stream().map(PriorityStrategy::name).toArray(String[]::new));
-        box.setSelectedIndex(all.indexOf(controller.strategy()));
-        box.addActionListener(e -> {
-            PriorityStrategy s = all.get(box.getSelectedIndex());
-            controller.useStrategy(s);
-            done("Đang sắp xếp theo " + s.name().toLowerCase());
-        });
+        JComboBox<String> box = new JComboBox<>(controller.strategyNames().toArray(String[]::new));
+        box.setSelectedIndex(controller.currentStrategy());
+        box.addActionListener(e -> done(controller.useStrategy(box.getSelectedIndex())));
         return box;
     }
 

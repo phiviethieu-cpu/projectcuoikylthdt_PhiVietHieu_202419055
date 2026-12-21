@@ -67,16 +67,23 @@ public class GuiController {
         return new HashSet<>(taskService.overdueTasks());
     }
 
-    public List<PriorityStrategy> strategies() {
-        return strategies;
+    // cửa sổ chỉ cần tên để hiện ô chọn, không cần biết tới gói strategy
+    public List<String> strategyNames() {
+        return strategies.stream().map(PriorityStrategy::name).toList();
     }
 
-    public PriorityStrategy strategy() {
-        return taskService.getStrategy();
+    public int currentStrategy() {
+        return strategies.indexOf(taskService.getStrategy());
     }
 
-    public void useStrategy(PriorityStrategy strategy) {
-        taskService.setStrategy(strategy);
+    public String useStrategy(int index) {
+        PriorityStrategy s = strategies.get(index);
+        taskService.setStrategy(s);
+        return "Đang sắp xếp theo " + s.name().toLowerCase();
+    }
+
+    public int defaultFocusMinutes() {
+        return PomodoroService.DEFAULT_FOCUS_MINUTES;
     }
 
     public Optional<String> addTask(TaskType type, String title, Priority priority, LocalDateTime due,
