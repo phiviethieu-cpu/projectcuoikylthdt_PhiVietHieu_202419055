@@ -13,4 +13,5 @@ if [ ! -f data/tasks.tsv ]; then
     echo "Đã chép dữ liệu mẫu vào thư mục data"
 fi
 
-java -jar target/personal-time-manager.jar
+# chuyển tiếp tham số, vd --gui để mở giao diện form
+java -jar target/personal-time-manager.jar "$@"
