@@ -4,10 +4,12 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.Arrays;
 import java.util.List;
 
 import vn.edu.hust.timemanager.config.AppConfig;
 import vn.edu.hust.timemanager.controller.FocusController;
+import vn.edu.hust.timemanager.controller.GuiController;
 import vn.edu.hust.timemanager.controller.TaskController;
 import vn.edu.hust.timemanager.exception.AppException;
 import vn.edu.hust.timemanager.factory.TaskFactory;
@@ -31,9 +33,11 @@ import vn.edu.hust.timemanager.strategy.PriorityStrategy;
 import vn.edu.hust.timemanager.view.ConsoleIO;
 import vn.edu.hust.timemanager.view.ConsoleNotifier;
 import vn.edu.hust.timemanager.view.MainMenu;
+import vn.edu.hust.timemanager.view.MainWindow;
 
 /**
- * Điểm khởi động: tạo các đối tượng, nối chúng với nhau rồi chạy menu.
+ * Điểm khởi động: tạo các đối tượng, nối chúng với nhau rồi chạy menu console,
+ * hoặc mở cửa sổ form khi chạy với tham số --gui.
  * Chỉ ở đây mới biết dùng cách lưu nào và có những cách sắp xếp nào.
  */
 public final class Main {
@@ -44,15 +48,16 @@ public final class Main {
     public static void main(String[] args) {
         // in bằng UTF-8 để không vỡ chữ tiếng Việt trên console Windows
         PrintStream out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
+        boolean gui = Arrays.asList(args).contains("--gui");
         try {
-            run(AppConfig.load(Path.of("config.properties")), out);
+            run(AppConfig.load(Path.of("config.properties")), out, gui);
         } catch (AppException e) {
             // lỗi lúc khởi động (file cấu hình, file dữ liệu hỏng) thì báo rõ rồi dừng
             out.println("Không khởi động được: " + e.getMessage());
         }
     }
 
-    private static void run(AppConfig cfg, PrintStream out) {
+    private static void run(AppConfig cfg, PrintStream out, boolean gui) {
         Repository<TaskItem> taskRepo = createTaskRepo(cfg);
         Repository<ProjectBoard> boardRepo = createBoardRepo(cfg, taskRepo);
         // phiên pomodoro và lời nhắc chỉ cần trong lúc chạy nên để trong bộ nhớ
@@ -67,10 +72,17 @@ public final class Main {
         PomodoroService pomodoroService = new PomodoroService(sessionRepo, taskService, TaskItem::generateId, clock);
         ReminderService reminderService = new ReminderService(reminderRepo, taskService, TaskItem::generateId, clock);
 
-        ConsoleIO io = new ConsoleIO(System.in, out);
         // đăng ký các kênh nhận nhắc việc, service không biết có những kênh nào
-        reminderService.addListener(new ConsoleNotifier(out));
         reminderService.addListener(new FileLogNotifier(cfg.dataDir().resolve("reminders.log")));
+        // hai giao diện dùng chung các service ở trên, chỉ khác lớp view và controller
+        if (gui) {
+            MainWindow.launch(new GuiController(taskService, boardService, pomodoroService, reminderService,
+                    strategies));
+            return;
+        }
+
+        ConsoleIO io = new ConsoleIO(System.in, out);
+        reminderService.addListener(new ConsoleNotifier(out));
         TaskController taskController = new TaskController(taskService, boardService, io, strategies);
         FocusController focusController = new FocusController(pomodoroService, reminderService, io);
 
